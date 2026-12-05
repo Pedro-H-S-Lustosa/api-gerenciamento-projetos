@@ -14,7 +14,8 @@ class IndexTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        // Só o dono do projeto pode listar suas tarefas (ProjectPolicy@view).
+        return $this->user()->can('view', $this->route('project'));
     }
 
     /**

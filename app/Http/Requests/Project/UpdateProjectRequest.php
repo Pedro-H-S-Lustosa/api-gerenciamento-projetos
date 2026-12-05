@@ -8,7 +8,8 @@ class UpdateProjectRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        // Só o dono pode editar o projeto (ProjectPolicy@update).
+        return $this->user()->can('update', $this->route('project'));
     }
 
     /**

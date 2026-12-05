@@ -11,7 +11,8 @@ class StoreTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        // Só o dono do projeto pode criar tarefas nele (ProjectPolicy@update).
+        return $this->user()->can('update', $this->route('project'));
     }
 
     /**

@@ -11,7 +11,8 @@ class UpdateTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        // Só o dono da tarefa pode editá-la (TaskPolicy@update).
+        return $this->user()->can('update', $this->route('task'));
     }
 
     /**

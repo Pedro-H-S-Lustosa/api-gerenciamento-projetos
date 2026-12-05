@@ -15,6 +15,7 @@ use Illuminate\Http\Response;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class TaskController extends Controller
 {
@@ -58,6 +59,8 @@ class TaskController extends Controller
      */
     public function show(Task $task): TaskResource
     {
+        Gate::authorize('view', $task);
+
         return new TaskResource($task->load('categories'));
     }
 
@@ -94,6 +97,8 @@ class TaskController extends Controller
      */
     public function destroy(Task $task): Response
     {
+        Gate::authorize('delete', $task);
+
         $task->delete();
 
         return response()->noContent();
