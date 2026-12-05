@@ -1,58 +1,270 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# API de Gerenciamento de Projetos e Tarefas
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API REST desenvolvida em **Laravel 13** para o desafio técnico da PROEG/UFPA.
 
-## About Laravel
+Cada usuário gerencia os **próprios projetos** e, dentro deles, cria e acompanha **tarefas** com status, prioridade e prazo. As **categorias** funcionam como etiquetas reutilizáveis: uma tarefa pode ter várias categorias, e uma categoria pode estar em várias tarefas.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Sumário
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- [Tecnologias](#tecnologias)
+- [Modelagem do banco](#modelagem-do-banco)
+- [Como rodar com Docker](#como-rodar-com-docker-recomendado)
+- [Como rodar sem Docker](#como-rodar-sem-docker)
+- [Como rodar os testes](#como-rodar-os-testes)
+- [Como testar os endpoints](#como-testar-os-endpoints)
+- [Endpoints](#endpoints)
+- [Regras de negócio e autorização](#regras-de-negócio-e-autorização)
+- [Estrutura do código](#estrutura-do-código)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Tecnologias
 
-## Learning Laravel
+- PHP 8.3 e Laravel 13
+- MySQL 8.4
+- Laravel Sanctum (autenticação por token)
+- PHPUnit (testes automatizados)
+- Docker e Docker Compose (PHP-FPM, Nginx e MySQL)
+- Postman (coleção pronta em `postman/`)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Modelagem do banco
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+users 1 ──── N projects 1 ──── N tasks N ──── N categories
+                                      (pivô category_task)
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+| Tabela | Colunas |
+|---|---|
+| `users` | id, name, email (único), password, timestamps |
+| `projects` | id, user_id (FK, `onDelete cascade`), title, description (nullable), timestamps |
+| `tasks` | id, project_id (FK, `onDelete cascade`), title, description (nullable), status, priority, due_date (nullable), timestamps |
+| `categories` | id, description (única), timestamps |
+| `category_task` | task_id (FK), category_id (FK), timestamps. Chave primária composta pelos dois IDs |
 
-## Contributing
+- `status`: `pendente`, `em_andamento` ou `concluida` (padrão: `pendente`).
+- `priority`: `baixa`, `media` ou `alta` (padrão: `media`).
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+> **Observação sobre o diagrama:** no diagrama do desafio, a tabela `CATEGORY_TASK` aparece com `id` e `Description`, e a tabela `TASKS` tem uma coluna `category`. Como o texto do desafio diz que as categorias são *"etiquetas reutilizáveis"* e que *"a tabela pivô permite vincular várias categorias a uma mesma tarefa sem duplicar dados"*, a modelagem foi feita como um relacionamento **N:N**: a tabela `categories` guarda as categorias (id, description) e a tabela pivô `category_task` liga tarefas e categorias (task_id, category_id). Por isso a coluna `category` não existe em `tasks`.
 
-## Code of Conduct
+Regras de exclusão:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- Apagar um usuário apaga os projetos dele.
+- Apagar um projeto apaga as tarefas dele.
+- Apagar uma tarefa ou uma categoria remove apenas os vínculos na tabela pivô.
 
-## Security Vulnerabilities
+## Como rodar com Docker (recomendado)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Pré-requisitos: [Git](https://git-scm.com/) e [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
-## License
+```bash
+git clone https://github.com/Pedro-H-S-Lustosa/api-gerenciamento-projetos.git
+cd api-gerenciamento-projetos
+docker compose up -d --build
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Na primeira vez o container instala as dependências, cria o `.env`, gera a `APP_KEY` e roda as migrations sozinho. Isso pode levar alguns minutos. Para acompanhar:
+
+```bash
+docker compose logs -f app
+```
+
+Quando aparecer `ready to handle connections`, a API está no ar em **http://localhost:8000/api**.
+
+Para popular o banco com dados de exemplo (usuário `teste@example.com`, senha `password`):
+
+```bash
+docker compose exec app php artisan db:seed
+```
+
+Comandos úteis:
+
+```bash
+docker compose exec app php artisan test   # rodar os testes
+docker compose down                         # parar os containers
+docker compose down -v                      # parar e apagar o banco
+```
+
+Serviços do `docker-compose.yml`:
+
+| Serviço | Função | Porta no seu computador |
+|---|---|---|
+| `app` | PHP 8.3 FPM com o Laravel | — |
+| `nginx` | Servidor web | 8000 |
+| `db` | MySQL 8.4 | 3307 |
+
+## Como rodar sem Docker
+
+Pré-requisitos: PHP 8.3 ou superior (com as extensões `pdo_mysql`, `mbstring` e `zip`), [Composer](https://getcomposer.org/) e MySQL.
+
+1. Instale as dependências e crie o `.env`:
+
+   ```bash
+   git clone https://github.com/Pedro-H-S-Lustosa/api-gerenciamento-projetos.git
+   cd api-gerenciamento-projetos
+   composer install
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+2. Crie um banco vazio no MySQL chamado `gerenciamento_projetos` e ajuste no `.env` o usuário e a senha:
+
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=gerenciamento_projetos
+   DB_USERNAME=root
+   DB_PASSWORD=sua_senha
+   ```
+
+3. Rode as migrations (com dados de exemplo) e suba o servidor:
+
+   ```bash
+   php artisan migrate --seed
+   php artisan serve
+   ```
+
+A API fica disponível em **http://localhost:8000/api**.
+
+## Como rodar os testes
+
+Os testes usam SQLite em memória (configurado no `phpunit.xml`), então não mexem no seu banco.
+
+```bash
+php artisan test
+```
+
+Com Docker: `docker compose exec app php artisan test`.
+
+São 31 testes cobrindo autenticação, CRUD de projetos, tarefas e categorias, filtros, validações, exclusão em cascata e as regras de permissão (um usuário não acessa os dados de outro). Os testes também rodam automaticamente no GitHub Actions a cada push.
+
+## Como testar os endpoints
+
+### Com o Postman
+
+1. Abra o Postman e clique em **Import**.
+2. Selecione o arquivo `postman/api-gerenciamento-projetos.postman_collection.json`.
+3. Rode **Autenticação › Registrar** (ou **Login**). O token é salvo automaticamente e usado nas outras requisições.
+4. Rode as outras requisições. Os IDs criados (projeto, tarefa, categoria) também são salvos sozinhos.
+
+As pastas estão na ordem de uso, então dá para rodar tudo de uma vez pelo **Runner** do Postman. Se a API estiver em outro endereço, mude a variável `base_url` da coleção.
+
+### Com cURL
+
+```bash
+# 1. Registrar e pegar o token
+curl -X POST http://localhost:8000/api/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Pedro","email":"pedro@example.com","password":"senha12345","password_confirmation":"senha12345"}'
+
+# 2. Usar o token nas próximas chamadas
+curl http://localhost:8000/api/projects -H "Authorization: Bearer SEU_TOKEN"
+```
+
+## Endpoints
+
+Todas as rotas começam com `/api`. Com exceção de registro e login, todas exigem o cabeçalho `Authorization: Bearer {token}`.
+
+### Autenticação
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/register` | Cria um usuário e retorna o token |
+| POST | `/login` | Faz login e retorna o token |
+| POST | `/logout` | Revoga o token atual |
+| GET | `/me` | Dados do usuário logado |
+
+### Projetos
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/projects` | Lista os projetos do usuário (paginado) |
+| POST | `/projects` | Cria um projeto |
+| GET | `/projects/{id}` | Mostra um projeto (com `tasks_count`) |
+| PUT/PATCH | `/projects/{id}` | Atualiza um projeto |
+| DELETE | `/projects/{id}` | Apaga o projeto e as tarefas dele |
+
+### Tarefas
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/projects/{id}/tasks` | Lista as tarefas do projeto (paginado, com filtros) |
+| POST | `/projects/{id}/tasks` | Cria uma tarefa no projeto |
+| GET | `/tasks/{id}` | Mostra uma tarefa com as categorias |
+| PUT/PATCH | `/tasks/{id}` | Atualiza uma tarefa |
+| PATCH | `/tasks/{id}/status` | Altera somente o status |
+| DELETE | `/tasks/{id}` | Apaga a tarefa |
+
+Filtros da listagem (todos opcionais e combináveis): `?status=pendente`, `?priority=alta`, `?category_id=1`.
+
+Exemplo de corpo para criar uma tarefa:
+
+```json
+{
+  "title": "Criar tela de login",
+  "description": "Usar Sanctum",
+  "status": "pendente",
+  "priority": "alta",
+  "due_date": "2026-12-31",
+  "category_ids": [1, 2]
+}
+```
+
+`category_ids` vincula as categorias à tarefa. Na atualização, se `category_ids` for enviado, ele **substitui** as categorias atuais (envie `[]` para remover todas). Se não for enviado, as categorias continuam as mesmas.
+
+### Categorias
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/categories` | Lista as categorias (paginado) |
+| POST | `/categories` | Cria uma categoria |
+| GET | `/categories/{id}` | Mostra uma categoria (com `tasks_count`) |
+| PUT/PATCH | `/categories/{id}` | Atualiza uma categoria |
+| DELETE | `/categories/{id}` | Apaga a categoria (as tarefas continuam) |
+
+### Paginação
+
+As listagens retornam `data`, `links` e `meta`. Use `?page=2` para trocar de página e `?per_page=30` para mudar a quantidade de itens (de 1 a 100, padrão 15).
+
+### Códigos de resposta
+
+| Código | Quando acontece |
+|---|---|
+| 200 | Sucesso |
+| 201 | Recurso criado |
+| 204 | Recurso apagado (sem corpo) |
+| 401 | Token ausente ou inválido |
+| 403 | O recurso pertence a outro usuário |
+| 404 | Recurso não encontrado |
+| 422 | Erro de validação (o campo `errors` diz o que está errado) |
+
+## Regras de negócio e autorização
+
+- Cada usuário só vê e altera os **próprios projetos** e as tarefas desses projetos. Tentar acessar o de outro usuário retorna **403**. Isso é feito com **Policies** (`ProjectPolicy` e `TaskPolicy`).
+- As **categorias são compartilhadas**: qualquer usuário autenticado pode usá-las nas próprias tarefas.
+- `title` é obrigatório em projetos e tarefas (máximo de 255 caracteres).
+- `status` e `priority` só aceitam os valores dos enums.
+- `due_date` usa o formato `AAAA-MM-DD` e, ao criar uma tarefa, não pode ser uma data passada.
+- A descrição da categoria é obrigatória e única.
+- O login tem limite de 10 tentativas por minuto.
+
+## Estrutura do código
+
+```
+app/
+├── Enums/                 TaskStatus e TaskPriority
+├── Http/
+│   ├── Controllers/Api/   AuthController, ProjectController, TaskController, CategoryController
+│   ├── Middleware/        ForceJsonResponse (toda resposta da API em JSON)
+│   ├── Requests/          Form Requests (validação e autorização de cada ação)
+│   └── Resources/         API Resources (formato padronizado das respostas)
+├── Models/                User, Project, Task, Category (relacionamentos Eloquent)
+└── Policies/              ProjectPolicy, TaskPolicy
+database/
+├── factories/             Dados falsos para testes e seeders
+├── migrations/            Criação das tabelas
+└── seeders/               Dados de exemplo
+docker/                    Configuração do Nginx e script de inicialização do PHP
+postman/                   Coleção do Postman
+routes/api.php             Rotas da API
+tests/Feature/             Testes dos endpoints
+```
