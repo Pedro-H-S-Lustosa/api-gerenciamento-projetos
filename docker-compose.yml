@@ -1,3 +1,5 @@
+name: api-gerenciamento-projetos
+
 services:
   app:
     build: .
@@ -5,6 +7,9 @@ services:
     working_dir: /var/www/html
     volumes:
       - ./:/var/www/html
+      # A pasta vendor fica num volume do Docker: é mais rápida (principalmente
+      # no Windows e no macOS) e não é apagada nem sobrescrita pela pasta do projeto.
+      - vendor:/var/www/html/vendor
     environment:
       DB_CONNECTION: mysql
       DB_HOST: db
@@ -15,6 +20,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Fica "healthy" só quando as dependências estão instaladas e as migrations rodaram.
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/app-ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 15m
+      start_interval: 5s
 
   nginx:
     image: nginx:1.27-alpine
@@ -25,7 +38,8 @@ services:
       - ./:/var/www/html
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
-      - app
+      app:
+        condition: service_healthy
 
   db:
     image: mysql:8.4
@@ -47,3 +61,4 @@ services:
 
 volumes:
   db-data:
+  vendor:

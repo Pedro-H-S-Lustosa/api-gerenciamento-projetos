@@ -1,9 +1,14 @@
 #!/bin/sh
 set -e
 
-# Instala as dependências na primeira execução
+# Marca de "pronto": só existe depois que tudo abaixo terminar.
+# O healthcheck do docker-compose usa este arquivo.
+rm -f /tmp/app-ready
+
+# Instala as dependências na primeira execução (pode levar alguns minutos)
 if [ ! -f vendor/autoload.php ]; then
-    composer install --no-interaction --prefer-dist
+    echo "Instalando dependências com o Composer..."
+    composer install --no-interaction --prefer-dist --no-progress
 fi
 
 # Cria o .env a partir do exemplo, se ainda não existir
@@ -23,5 +28,8 @@ until php artisan migrate --force; do
 done
 
 chown -R www-data:www-data storage bootstrap/cache
+
+touch /tmp/app-ready
+echo "Aplicação pronta em http://localhost:8000/api"
 
 exec "$@"
