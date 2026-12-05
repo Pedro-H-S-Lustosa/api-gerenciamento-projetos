@@ -17,10 +17,20 @@ class DatabaseSeeder extends Seeder
      * Popula o banco com dados de exemplo.
      *
      * Usuário de teste: teste@example.com / senha: password
+     *
+     * Pode ser rodado mais de uma vez: as categorias usam firstOrCreate e os
+     * dados de exemplo só são criados se o usuário de teste ainda não existir.
+     * Para zerar o banco e popular de novo: php artisan migrate:fresh --seed
      */
     public function run(): void
     {
         $this->call(CategorySeeder::class);
+
+        if (User::where('email', 'teste@example.com')->exists()) {
+            $this->command?->info('Dados de exemplo já existem. Use "php artisan migrate:fresh --seed" para recriar.');
+
+            return;
+        }
 
         $categories = Category::all();
 

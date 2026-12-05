@@ -58,21 +58,29 @@ Pré-requisitos: [Git](https://git-scm.com/) e [Docker Desktop](https://www.dock
 ```bash
 git clone https://github.com/Pedro-H-S-Lustosa/api-gerenciamento-projetos.git
 cd api-gerenciamento-projetos
-docker compose up -d --build
+docker compose up -d --build --wait
 ```
 
-Na primeira vez o container instala as dependências, cria o `.env`, gera a `APP_KEY` e roda as migrations sozinho. Isso pode levar alguns minutos. Para acompanhar:
+Na primeira vez o container instala as dependências, cria o `.env`, gera a `APP_KEY` e roda as migrations sozinho. Isso pode levar alguns minutos. Graças ao `--wait`, o comando **só termina quando a API está pronta** (os três containers aparecem como `Healthy`). Se quiser acompanhar o que está acontecendo, rode em outro terminal:
 
 ```bash
 docker compose logs -f app
 ```
 
-Quando aparecer `ready to handle connections`, a API está no ar em **http://localhost:8000/api**.
+> **Importante:** não rode comandos `docker compose exec app ...` antes do `up` terminar. Se rodar cedo demais, aparece o erro `Failed opening required '/var/www/html/vendor/autoload.php'`, porque as dependências ainda estão sendo instaladas. É só esperar e rodar de novo.
+
+A API fica em **http://localhost:8000/api**.
 
 Para popular o banco com dados de exemplo (usuário `teste@example.com`, senha `password`):
 
 ```bash
 docker compose exec app php artisan db:seed
+```
+
+O seeder pode ser rodado mais de uma vez sem erro. Para **apagar tudo e recriar** o banco com os dados de exemplo:
+
+```bash
+docker compose exec app php artisan migrate:fresh --seed
 ```
 
 Comandos úteis:
@@ -87,7 +95,7 @@ Serviços do `docker-compose.yml`:
 
 | Serviço | Função | Porta no seu computador |
 |---|---|---|
-| `app` | PHP 8.3 FPM com o Laravel | — |
+| `app` | PHP 8.3 FPM com o Laravel (dependências do Composer ficam no volume `vendor`) | — |
 | `nginx` | Servidor web | 8000 |
 | `db` | MySQL 8.4 | 3307 |
 
@@ -122,6 +130,8 @@ Pré-requisitos: PHP 8.3 ou superior (com as extensões `pdo_mysql`, `mbstring` 
    php artisan migrate --seed
    php artisan serve
    ```
+
+   Para apagar tudo e recriar o banco com os dados de exemplo: `php artisan migrate:fresh --seed`.
 
 A API fica disponível em **http://localhost:8000/api**.
 
