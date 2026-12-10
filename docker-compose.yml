@@ -41,6 +41,16 @@ services:
       app:
         condition: service_healthy
 
+  # Front-end em TypeScript (React + Vite), servido por um Nginx próprio.
+  # Abra http://localhost:3000 no navegador. As chamadas /api vão para o serviço "nginx".
+  frontend:
+    build: ./frontend
+    container_name: gp-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - nginx
+
   db:
     image: mysql:8.4
     container_name: gp-db

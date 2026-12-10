@@ -61,7 +61,7 @@ cd api-gerenciamento-projetos
 docker compose up -d --build --wait
 ```
 
-Na primeira vez o container instala as dependências, cria o `.env`, gera a `APP_KEY` e roda as migrations sozinho. Isso pode levar alguns minutos. Graças ao `--wait`, o comando **só termina quando a API está pronta** (os três containers aparecem como `Healthy`). Se quiser acompanhar o que está acontecendo, rode em outro terminal:
+Na primeira vez o container instala as dependências, cria o `.env`, gera a `APP_KEY` e roda as migrations sozinho. Isso pode levar alguns minutos. Graças ao `--wait`, o comando **só termina quando a API está pronta** (os containers aparecem como `Healthy` ou `Started`). Se quiser acompanhar o que está acontecendo, rode em outro terminal:
 
 ```bash
 docker compose logs -f app
@@ -69,7 +69,7 @@ docker compose logs -f app
 
 > **Importante:** não rode comandos `docker compose exec app ...` antes do `up` terminar. Se rodar cedo demais, aparece o erro `Failed opening required '/var/www/html/vendor/autoload.php'`, porque as dependências ainda estão sendo instaladas. É só esperar e rodar de novo.
 
-A API fica em **http://localhost:8000/api**.
+A API fica em **http://localhost:8000/api** e o front-end em **http://localhost:3000**.
 
 Para popular o banco com dados de exemplo (usuário `teste@example.com`, senha `password`):
 
@@ -98,6 +98,39 @@ Serviços do `docker-compose.yml`:
 | `app` | PHP 8.3 FPM com o Laravel (dependências do Composer ficam no volume `vendor`) | — |
 | `nginx` | Servidor web | 8000 |
 | `db` | MySQL 8.4 | 3307 |
+| `frontend` | Front-end em TypeScript (React + Vite) servido por Nginx | 3000 |
+
+## Front-end (TypeScript)
+
+A pasta `frontend/` tem uma interface web feita em **TypeScript com React e Vite** que consome esta API. Com ela dá para:
+
+- entrar, cadastrar-se e sair (token do Sanctum guardado no navegador);
+- criar, editar e excluir projetos;
+- criar, editar e excluir tarefas, trocar o status direto na lista e filtrar por status, prioridade e categoria;
+- gerenciar as categorias e vinculá-las às tarefas.
+
+Com Docker, ele sobe junto com o `docker compose up -d --build --wait` em **http://localhost:3000**. O Nginx do front repassa as chamadas `/api` para a API, então não é preciso configurar CORS.
+
+Sem Docker (precisa do [Node.js](https://nodejs.org/) 20 ou mais novo e da API rodando em `http://localhost:8000`):
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Depois abra **http://localhost:5173**.
+
+Organização do código:
+
+```
+frontend/src/
+  api.ts          Funções que chamam a API (fetch + token Bearer) e tratam os erros
+  types.ts        Tipos TypeScript das respostas da API
+  App.tsx         Login, menu e troca de telas
+  pages/          Telas de login, projetos, tarefas do projeto e categorias
+  components/     Formulário de tarefa, modal e paginação
+```
 
 ## Como rodar sem Docker
 
