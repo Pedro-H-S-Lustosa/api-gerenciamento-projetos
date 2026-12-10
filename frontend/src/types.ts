@@ -2,12 +2,24 @@
 
 export type TaskStatus = 'pendente' | 'em_andamento' | 'concluida';
 export type TaskPriority = 'baixa' | 'media' | 'alta';
+export type Gender = 'masculino' | 'feminino' | 'outro' | 'prefiro_nao_informar';
 
 export interface User {
   id: number;
   name: string;
   email: string;
+  birth_date: string | null;
+  gender: Gender | null;
+  avatar_url: string | null;
   created_at: string;
+}
+
+/** Dados enviados ao salvar as configurações do usuário */
+export interface ProfileInput {
+  name: string;
+  email: string;
+  birth_date: string | null;
+  gender: Gender | null;
 }
 
 export interface Category {
@@ -78,4 +90,11 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   baixa: 'Baixa',
   media: 'Média',
   alta: 'Alta',
+};
+
+export const GENDER_LABELS: Record<Gender, string> = {
+  masculino: 'Masculino',
+  feminino: 'Feminino',
+  outro: 'Outro',
+  prefiro_nao_informar: 'Prefiro não informar',
 };

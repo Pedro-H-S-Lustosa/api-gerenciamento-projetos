@@ -1,6 +1,6 @@
 # API de Gerenciamento de Projetos e Tarefas
 
-API REST desenvolvida em **Laravel 13** para o desafio técnico da PROEG/UFPA.
+API REST desenvolvida em **Laravel 13** para o desafio técnico da PROEG/UFPA, com um **front-end em TypeScript (React + Vite)** que consome a API.
 
 Cada usuário gerencia os **próprios projetos** e, dentro deles, cria e acompanha **tarefas** com status, prioridade e prazo. As **categorias** funcionam como etiquetas reutilizáveis: uma tarefa pode ter várias categorias, e uma categoria pode estar em várias tarefas.
 
@@ -9,6 +9,7 @@ Cada usuário gerencia os **próprios projetos** e, dentro deles, cria e acompan
 - [Tecnologias](#tecnologias)
 - [Modelagem do banco](#modelagem-do-banco)
 - [Como rodar com Docker](#como-rodar-com-docker-recomendado)
+- [Front-end (TypeScript)](#front-end-typescript)
 - [Como rodar sem Docker](#como-rodar-sem-docker)
 - [Como rodar os testes](#como-rodar-os-testes)
 - [Como testar os endpoints](#como-testar-os-endpoints)
@@ -24,6 +25,7 @@ Cada usuário gerencia os **próprios projetos** e, dentro deles, cria e acompan
 - PHPUnit (testes automatizados)
 - Docker e Docker Compose (PHP-FPM, Nginx e MySQL)
 - Postman (coleção pronta em `postman/`)
+- Front-end: TypeScript, React 19 e Vite
 
 ## Modelagem do banco
 
@@ -34,7 +36,7 @@ users 1 ──── N projects 1 ──── N tasks N ──── N categori
 
 | Tabela | Colunas |
 |---|---|
-| `users` | id, name, email (único), password, timestamps |
+| `users` | id, name, email (único), birth_date (nullable), gender (nullable), avatar_path (nullable), password, timestamps |
 | `projects` | id, user_id (FK, `onDelete cascade`), title, description (nullable), timestamps |
 | `tasks` | id, project_id (FK, `onDelete cascade`), title, description (nullable), status, priority, due_date (nullable), timestamps |
 | `categories` | id, description (única), timestamps |
@@ -42,6 +44,7 @@ users 1 ──── N projects 1 ──── N tasks N ──── N categori
 
 - `status`: `pendente`, `em_andamento` ou `concluida` (padrão: `pendente`).
 - `priority`: `baixa`, `media` ou `alta` (padrão: `media`).
+- `gender`: `masculino`, `feminino`, `outro` ou `prefiro_nao_informar`.
 
 > **Observação sobre o diagrama:** no diagrama do desafio, a tabela `CATEGORY_TASK` aparece com `id` e `Description`, e a tabela `TASKS` tem uma coluna `category`. Como o texto do desafio diz que as categorias são *"etiquetas reutilizáveis"* e que *"a tabela pivô permite vincular várias categorias a uma mesma tarefa sem duplicar dados"*, a modelagem foi feita como um relacionamento **N:N**: a tabela `categories` guarda as categorias (id, description) e a tabela pivô `category_task` liga tarefas e categorias (task_id, category_id). Por isso a coluna `category` não existe em `tasks`.
 
@@ -107,7 +110,8 @@ A pasta `frontend/` tem uma interface web feita em **TypeScript com React e Vite
 - entrar, cadastrar-se e sair (token do Sanctum guardado no navegador);
 - criar, editar e excluir projetos;
 - criar, editar e excluir tarefas, trocar o status direto na lista e filtrar por status, prioridade e categoria;
-- gerenciar as categorias e vinculá-las às tarefas.
+- gerenciar as categorias e vinculá-las às tarefas;
+- abrir as **Configurações** (clicando no nome ou no ícone no topo) para mudar nome, e-mail, data de nascimento, gênero e foto.
 
 Com Docker, ele sobe junto com o `docker compose up -d --build --wait` em **http://localhost:3000**. O Nginx do front repassa as chamadas `/api` para a API, então não é preciso configurar CORS.
 
@@ -128,8 +132,8 @@ frontend/src/
   api.ts          Funções que chamam a API (fetch + token Bearer) e tratam os erros
   types.ts        Tipos TypeScript das respostas da API
   App.tsx         Login, menu e troca de telas
-  pages/          Telas de login, projetos, tarefas do projeto e categorias
-  components/     Formulário de tarefa, modal e paginação
+  pages/          Telas de login, projetos, tarefas do projeto, categorias e configurações
+  components/     Ícone do usuário (Avatar), formulário de tarefa, modal e paginação
 ```
 
 ## Como rodar sem Docker
@@ -178,7 +182,7 @@ php artisan test
 
 Com Docker: `docker compose exec app php artisan test`.
 
-São 31 testes cobrindo autenticação, CRUD de projetos, tarefas e categorias, filtros, validações, exclusão em cascata e as regras de permissão (um usuário não acessa os dados de outro). Os testes também rodam automaticamente no GitHub Actions a cada push.
+São 39 testes cobrindo autenticação, configurações do usuário (perfil e foto), CRUD de projetos, tarefas e categorias, filtros, validações, exclusão em cascata e as regras de permissão (um usuário não acessa os dados de outro). Os testes também rodam automaticamente no GitHub Actions a cada push.
 
 ## Como testar os endpoints
 
@@ -215,6 +219,17 @@ Todas as rotas começam com `/api`. Com exceção de registro e login, todas exi
 | POST | `/login` | Faz login e retorna o token |
 | POST | `/logout` | Revoga o token atual |
 | GET | `/me` | Dados do usuário logado |
+
+### Configurações do usuário
+
+| Método | Rota | Descrição |
+|---|---|---|
+| PUT | `/me` | Atualiza nome, e-mail, data de nascimento (`birth_date`) e gênero (`gender`). Todos opcionais |
+| POST | `/me/avatar` | Envia ou troca a foto (form-data, campo `avatar`, JPG/PNG/WEBP até 2 MB) |
+| DELETE | `/me/avatar` | Remove a foto |
+| GET | `/users/{id}/avatar` | Mostra a foto do usuário (pública, para usar em `<img>`) |
+
+A resposta do usuário traz `avatar_url` com o caminho da foto (ou `null`). A foto é salva em `storage/app/private/avatars` e entregue por essa rota, então não é preciso rodar `storage:link`.
 
 ### Projetos
 
@@ -289,24 +304,26 @@ As listagens retornam `data`, `links` e `meta`. Use `?page=2` para trocar de pá
 - `due_date` usa o formato `AAAA-MM-DD` e, ao criar uma tarefa, não pode ser uma data passada.
 - A descrição da categoria é obrigatória e única.
 - O login tem limite de 10 tentativas por minuto.
+- Cada usuário só altera o **próprio perfil** (`UserPolicy`). O e-mail continua único, a data de nascimento precisa ser anterior a hoje e o gênero só aceita os valores do enum.
 
 ## Estrutura do código
 
 ```
 app/
-├── Enums/                 TaskStatus e TaskPriority
+├── Enums/                 TaskStatus, TaskPriority e Gender
 ├── Http/
-│   ├── Controllers/Api/   AuthController, ProjectController, TaskController, CategoryController
+│   ├── Controllers/Api/   AuthController, ProfileController, ProjectController, TaskController, CategoryController
 │   ├── Middleware/        ForceJsonResponse (toda resposta da API em JSON)
 │   ├── Requests/          Form Requests (validação e autorização de cada ação)
 │   └── Resources/         API Resources (formato padronizado das respostas)
 ├── Models/                User, Project, Task, Category (relacionamentos Eloquent)
-└── Policies/              ProjectPolicy, TaskPolicy
+└── Policies/              ProjectPolicy, TaskPolicy, UserPolicy
 database/
 ├── factories/             Dados falsos para testes e seeders
 ├── migrations/            Criação das tabelas
 └── seeders/               Dados de exemplo
 docker/                    Configuração do Nginx e script de inicialização do PHP
+frontend/                  Front-end em TypeScript (React + Vite)
 postman/                   Coleção do Postman
 routes/api.php             Rotas da API
 tests/Feature/             Testes dos endpoints

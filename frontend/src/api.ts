@@ -2,6 +2,7 @@ import type {
   AuthResponse,
   Category,
   Paginated,
+  ProfileInput,
   Project,
   Task,
   TaskInput,
@@ -33,12 +34,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const headers: Record<string, string> = { Accept: 'application/json' };
   const token = tokenStorage.get();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // Arquivos (FormData) vão como multipart; o navegador define o Content-Type sozinho
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
   const response = await fetch(`/api${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
 
   if (response.status === 204) return undefined as T;
@@ -74,6 +77,15 @@ export const api = {
     request<AuthResponse>('POST', '/register', { name, email, password, password_confirmation }),
   logout: () => request<{ message: string }>('POST', '/logout'),
   me: () => request<{ data: User }>('GET', '/me'),
+
+  // Configurações do usuário
+  updateProfile: (input: ProfileInput) => request<{ data: User }>('PUT', '/me', input),
+  uploadAvatar: (file: File) => {
+    const form = new FormData();
+    form.append('avatar', file);
+    return request<{ data: User }>('POST', '/me/avatar', form);
+  },
+  deleteAvatar: () => request<{ data: User }>('DELETE', '/me/avatar'),
 
   // Projetos
   listProjects: (page = 1) => request<Paginated<Project>>('GET', `/projects${query({ page })}`),

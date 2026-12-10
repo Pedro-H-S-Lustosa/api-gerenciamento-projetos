@@ -5,9 +5,15 @@ import LoginPage from './pages/LoginPage';
 import ProjectsPage from './pages/ProjectsPage';
 import ProjectPage from './pages/ProjectPage';
 import CategoriesPage from './pages/CategoriesPage';
+import SettingsPage from './pages/SettingsPage';
+import Avatar from './components/Avatar';
 
 /** Telas da aplicação (navegação simples, sem biblioteca de rotas) */
-type View = { page: 'projects' } | { page: 'project'; id: number } | { page: 'categories' };
+type View =
+  | { page: 'projects' }
+  | { page: 'project'; id: number }
+  | { page: 'categories' }
+  | { page: 'settings' };
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -65,7 +71,7 @@ export default function App() {
         </div>
         <nav>
           <button
-            className={view.page !== 'categories' ? 'link active' : 'link'}
+            className={view.page === 'projects' || view.page === 'project' ? 'link active' : 'link'}
             onClick={() => setView({ page: 'projects' })}
           >
             Projetos
@@ -76,9 +82,22 @@ export default function App() {
           >
             Categorias
           </button>
+          <button
+            className={view.page === 'settings' ? 'link active' : 'link'}
+            onClick={() => setView({ page: 'settings' })}
+          >
+            Configurações
+          </button>
         </nav>
         <div className="user">
-          <span>{user.name}</span>
+          <button
+            className="user-button"
+            onClick={() => setView({ page: 'settings' })}
+            title="Configurações do usuário"
+          >
+            <Avatar user={user} size={32} />
+            <span>{user.name}</span>
+          </button>
           <button className="secondary small" onClick={logout}>
             Sair
           </button>
@@ -93,6 +112,7 @@ export default function App() {
           <ProjectPage id={view.id} onBack={() => setView({ page: 'projects' })} />
         )}
         {view.page === 'categories' && <CategoriesPage />}
+        {view.page === 'settings' && <SettingsPage user={user} onChange={setUser} />}
       </main>
     </div>
   );

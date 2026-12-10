@@ -145,3 +145,39 @@ label.checkbox { flex-direction: row; align-items: center; font-weight: 400; mar
   .task { flex-direction: column; }
   .task-side { align-items: flex-start; }
 }
+
+/* Usuário e configurações */
+.success {
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.avatar { border-radius: 50%; object-fit: cover; flex: none; display: inline-block; }
+.avatar.initials {
+  display: inline-grid;
+  place-items: center;
+  background: #e0e7ff;
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+.user-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  color: var(--text);
+  padding: 4px 8px;
+}
+.user-button:hover { background: #f3f4f6; }
+.settings { max-width: 640px; }
+.avatar-section {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.avatar-section .actions { margin: 8px 0 4px; }
