@@ -169,6 +169,123 @@
       ]
     },
     {
+      "name": "Configurações do usuário",
+      "item": [
+        {
+          "name": "Atualizar perfil",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Usuário Teste\",\n  \"email\": \"teste@example.com\",\n  \"birth_date\": \"2000-05-20\",\n  \"gender\": \"masculino\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Todos os campos são opcionais. gender: masculino, feminino, outro ou prefiro_nao_informar. birth_date no formato AAAA-MM-DD (antes de hoje). Envie null para limpar birth_date ou gender."
+          }
+        },
+        {
+          "name": "Enviar foto do perfil",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me/avatar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "avatar"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "description": "Na aba Body (form-data), escolha uma imagem JPG, PNG ou WEBP de até 2 MB no campo avatar."
+          }
+        },
+        {
+          "name": "Ver foto do usuário",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/1/avatar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "1",
+                "avatar"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Rota pública que devolve a imagem. O caminho completo também vem em avatar_url no /me."
+          }
+        },
+        {
+          "name": "Remover foto do perfil",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me/avatar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "avatar"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Categorias",
       "item": [
         {

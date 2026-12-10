@@ -20,6 +20,12 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'birth_date' => $this->birth_date?->format('Y-m-d'),
+            'gender' => $this->gender,
+            // Caminho relativo da foto; o "?v=" muda quando a foto é trocada (evita cache antigo)
+            'avatar_url' => $this->avatar_path
+                ? route('users.avatar', $this->resource, false).'?v='.$this->updated_at?->timestamp
+                : null,
             'created_at' => $this->created_at,
         ];
     }
